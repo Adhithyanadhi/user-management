@@ -3,30 +3,54 @@ package com.ambitious.coder.user_management.controller;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Email;
+import org.springframework.validation.annotation.Validated;
 
 import com.ambitious.coder.user_management.dto.Response;
 import com.ambitious.coder.user_management.dto.UserRequest;
 import com.ambitious.coder.user_management.service.UserService;
+import com.ambitious.coder.user_management.entity.UserEntity;
 
 @RestController
 public class UserController{
-    private UserService user_service;
+    private UserService userService;
 
-    public UserController(UserService user_service){
-        this.user_service = user_service;
+    public UserController(UserService userService){
+        this.userService = userService;
     }
 
     @PostMapping("/user")
     public ResponseEntity<Response> createUser(@RequestBody UserRequest user){
         System.out.println(user);
-        if(user_service == null){
-            System.out.println("user service is null");
-            Response resp = new Response("user service is null", null);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(resp);
-        }
-        Response respBody = user_service.createUser(user);
-        return ResponseEntity.status(HttpStatus.CREATED).body(respBody);
+
+        UserEntity res = userService.createUser(user);
+        return ResponseEntity.status(HttpStatus.CREATED).body(new Response("user created successfully", res));
+    }
+
+
+    @GetMapping("/user")
+    public ResponseEntity<Response> getUser(@RequestParam @NotBlank(message="email cannot be empty") @Email(message="invalid email id") String email) {
+        UserEntity user = userService.findByEmail(email);
+        return ResponseEntity.status(HttpStatus.OK).body(new Response("user fetched successfully", user));
+    }
+
+    @PutMapping("/user")
+    public ResponseEntity<Response> editUser(@RequestBody UserRequest input){
+        UserEntity user = userService.updateUser(input);
+        return ResponseEntity.ok().body(new Response("user updated successfully", user));
+    }
+
+    @DeleteMapping("/user/{email}")
+    public ResponseEntity<Response> deleteByEmail(@PathVariable @NotBlank @Email String email){
+        userService.deleteByEmail(email);
+        return ResponseEntity.ok().body(new Response("user deleted successfully", null));
     }
 }
