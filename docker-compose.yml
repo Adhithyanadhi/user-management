@@ -1,0 +1,31 @@
+services:
+  user-management:
+    build: .
+    container_name: user-management
+    working_dir: /app
+    ports:
+      - "8011:8080"
+    volumes:
+      - .:/app
+      - maven_cache:/root/.m2
+    command: mvn spring-boot:run
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+    depends_on: 
+        - user-management-db   
+
+  user-management-db:
+    image: mysql:8.4
+    container_name: user-management-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: user_management
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: apppass
+    volumes:
+      - user_management_mysql_data:/var/lib/mysql
+
+
+volumes:
+  maven_cache:
+  user_management_mysql_data:

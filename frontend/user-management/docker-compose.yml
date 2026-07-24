@@ -1,0 +1,9 @@
+services:
+  user-management-ui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: user-management-ui
+    ports:
+      - "8080:80"
+    restart: unless-stopped

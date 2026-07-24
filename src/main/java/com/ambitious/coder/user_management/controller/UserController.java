@@ -19,6 +19,8 @@ import com.ambitious.coder.user_management.dto.UserRequest;
 import com.ambitious.coder.user_management.service.UserService;
 import com.ambitious.coder.user_management.entity.UserEntity;
 
+import java.util.List;
+
 @RestController
 public class UserController{
     private UserService userService;
@@ -33,6 +35,13 @@ public class UserController{
 
         UserEntity res = userService.createUser(user);
         return ResponseEntity.status(HttpStatus.CREATED).body(new Response("user created successfully", res));
+    }
+
+
+    @GetMapping("/user/list")
+    public ResponseEntity<Response> getUserList() {
+        List<UserEntity> users = userService.getAllUsers();
+        return ResponseEntity.status(HttpStatus.OK).body(new Response("user fetched successfully", users));
     }
 
 

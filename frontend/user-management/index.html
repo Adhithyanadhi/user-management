@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>User Management UI</title>
+    <style>
+      :root {
+        --bg: #f4f6fb;
+        --card: #ffffff;
+        --text: #1f2937;
+        --muted: #6b7280;
+        --primary: #0f766e;
+        --danger: #b91c1c;
+        --border: #d1d5db;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      .container {
+        max-width: 900px;
+        margin: 40px auto;
+        padding: 0 16px;
+      }
+
+      h1 {
+        margin: 0 0 16px;
+        font-size: 28px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px;
+      }
+
+      h2 {
+        margin: 0 0 12px;
+        font-size: 18px;
+      }
+
+      .form-row {
+        display: grid;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+
+      input {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 14px;
+      }
+
+      button {
+        border: none;
+        border-radius: 8px;
+        background: var(--primary);
+        color: white;
+        padding: 10px 14px;
+        font-size: 14px;
+        cursor: pointer;
+      }
+
+      button:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+      }
+
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .status {
+        margin-top: 10px;
+        font-size: 14px;
+      }
+
+      .status.error {
+        color: var(--danger);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 12px;
+      }
+
+      th,
+      td {
+        border: 1px solid var(--border);
+        padding: 8px;
+        text-align: left;
+        font-size: 14px;
+      }
+
+      th {
+        background: #f9fafb;
+      }
+
+      @media (max-width: 640px) {
+        .container {
+          margin: 20px auto;
+        }
+
+        h1 {
+          font-size: 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <h1>User Management</h1>
+      <div class="grid">
+        <section class="card">
+          <h2>Create User</h2>
+          <form id="create-user-form">
+            <div class="form-row">
+              <input id="name" name="name" type="text" placeholder="Name" required />
+              <input id="email" name="email" type="email" placeholder="Email" required />
+              <input id="password" name="password" type="text" placeholder="Password" required />
+            </div>
+            <button id="create-btn" type="submit">Create User</button>
+            <div id="create-status" class="status muted"></div>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>Users</h2>
+          <button id="load-users-btn" type="button">Load Users</button>
+          <div id="list-status" class="status muted"></div>
+          <table id="users-table" hidden>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Password</th>
+              </tr>
+            </thead>
+            <tbody id="users-table-body"></tbody>
+          </table>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const API_BASE = "http://localhost:8011";
+
+      const createForm = document.getElementById("create-user-form");
+      const createBtn = document.getElementById("create-btn");
+      const createStatus = document.getElementById("create-status");
+
+      const loadUsersBtn = document.getElementById("load-users-btn");
+      const listStatus = document.getElementById("list-status");
+      const usersTable = document.getElementById("users-table");
+      const usersTableBody = document.getElementById("users-table-body");
+
+      function setStatus(element, message, isError = false) {
+        element.textContent = message;
+        element.classList.toggle("error", isError);
+        if (!isError) {
+          element.classList.add("muted");
+        } else {
+          element.classList.remove("muted");
+        }
+      }
+
+      async function createUser(event) {
+        event.preventDefault();
+        createBtn.disabled = true;
+        setStatus(createStatus, "Creating user...");
+
+        const formData = new FormData(createForm);
+        const payload = {
+          name: formData.get("name"),
+          email: formData.get("email"),
+          password: formData.get("password")
+        };
+
+        try {
+          const response = await fetch(`${API_BASE}/user`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          const result = await response.json();
+
+          if (!response.ok) {
+            throw new Error(result.message || "Failed to create user");
+          }
+
+          setStatus(createStatus, result.message || "User created successfully");
+          createForm.reset();
+        } catch (error) {
+          setStatus(createStatus, error.message || "Something went wrong", true);
+        } finally {
+          createBtn.disabled = false;
+        }
+      }
+
+      async function loadUsers() {
+        loadUsersBtn.disabled = true;
+        setStatus(listStatus, "Loading users...");
+
+        try {
+          const response = await fetch(`${API_BASE}/user/list`);
+          const result = await response.json();
+
+          if (!response.ok) {
+            throw new Error(result.message || "Failed to fetch users");
+          }
+
+          const users = Array.isArray(result.data) ? result.data : [];
+          usersTableBody.innerHTML = "";
+
+          users.forEach((user) => {
+            const row = document.createElement("tr");
+            row.innerHTML = `
+              <td>${user.id ?? ""}</td>
+              <td>${user.name ?? ""}</td>
+              <td>${user.email ?? ""}</td>
+              <td>${user.password ?? ""}</td>
+            `;
+            usersTableBody.appendChild(row);
+          });
+
+          usersTable.hidden = users.length === 0;
+          setStatus(listStatus, users.length ? `Loaded ${users.length} users` : "No users found");
+        } catch (error) {
+          usersTable.hidden = true;
+          setStatus(listStatus, error.message || "Something went wrong", true);
+        } finally {
+          loadUsersBtn.disabled = false;
+        }
+      }
+
+      createForm.addEventListener("submit", createUser);
+      loadUsersBtn.addEventListener("click", loadUsers);
+    </script>
+  </body>
+</html>
